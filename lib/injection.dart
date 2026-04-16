@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'application/favorites/favorites_bloc.dart';
 import 'application/pages/detail/bloc/detail_bloc.dart';
+import 'application/pages/form_demo/bloc/form_demo_bloc.dart';
 import 'application/pages/home/bloc/advice_bloc.dart';
 import 'application/pages/library/bloc/library_bloc.dart';
 import 'application/theme/theme_bloc.dart';
@@ -18,6 +19,7 @@ import 'domain/usecases/save_favorite.dart';
 import 'domain/usecases/search_advices.dart';
 import 'infrastructure/datasources/advice_local_data_source.dart';
 import 'infrastructure/datasources/advice_remote_data_source.dart';
+import 'infrastructure/datasources/fake_exchange_service.dart';
 import 'infrastructure/datasources/favorites_local_data_source.dart';
 import 'infrastructure/repositories/advice_repository_impl.dart';
 import 'infrastructure/repositories/favorites_repository_impl.dart';
@@ -59,6 +61,9 @@ Future<void> init() async {
   );
   sl.registerFactory<DetailBloc>(
     () => DetailBloc(getRelatedAdvices: sl()),
+  );
+  sl.registerFactory<FormDemoBloc>(
+    () => FormDemoBloc(exchangeService: sl()),
   );
 
   sl.registerLazySingleton<ThemeBloc>(() => ThemeBloc());
@@ -111,6 +116,9 @@ Future<void> init() async {
     () => FavoritesRepositoryImpl(localDataSource: sl()),
   );
 
+  sl.registerLazySingleton<FakeExchangeService>(
+    () => FakeExchangeService(),
+  );
   sl.registerLazySingleton<AdviceRemoteDataSource>(
     () => AdviceRemoteDataSourceImpl(client: sl()),
   );

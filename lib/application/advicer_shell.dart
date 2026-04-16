@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'favorites/favorites_screen.dart';
+import 'pages/form_demo/form_demo_screen.dart';
 import 'pages/home/home_screen.dart';
 import 'pages/library/library_screen.dart';
 import 'theme/theme_bloc.dart';
@@ -33,6 +34,7 @@ class _AdvicerShellState extends State<AdvicerShell> {
           HomeScreen(),
           LibraryScreen(),
           FavoritesScreen(),
+          FormDemoScreen(),
         ],
       ),
       bottomNavigationBar: NavigationBar(
@@ -53,6 +55,11 @@ class _AdvicerShellState extends State<AdvicerShell> {
             icon: Icon(Icons.favorite_border),
             selectedIcon: Icon(Icons.favorite),
             label: 'Favoriten',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.edit_note_outlined),
+            selectedIcon: Icon(Icons.edit_note),
+            label: 'Formular',
           ),
         ],
       ),
