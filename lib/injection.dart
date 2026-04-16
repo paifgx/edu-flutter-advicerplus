@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:get_it/get_it.dart';
 
 import 'application/pages/detail/bloc/detail_bloc.dart';
@@ -10,6 +11,7 @@ import 'domain/usecases/get_random_advice.dart';
 import 'domain/usecases/get_related_advices.dart';
 import 'domain/usecases/search_advices.dart';
 import 'infrastructure/datasources/advice_local_data_source.dart';
+import 'infrastructure/datasources/advice_remote_data_source.dart';
 import 'infrastructure/repositories/advice_repository_impl.dart';
 
 /// Service Locator (Composition Root).
@@ -22,8 +24,6 @@ void init() {
   // ---------------------------------------------------------------------
   // Presentation
   // ---------------------------------------------------------------------
-  // BLoCs, die Page-State halten, müssen Factory sein,
-  // damit jede Page-Instanz einen frischen Container bekommt.
   sl.registerFactory<AdviceBloc>(
     () => AdviceBloc(getRandomAdvice: sl()),
   );
@@ -37,7 +37,6 @@ void init() {
     () => DetailBloc(getRelatedAdvices: sl()),
   );
 
-  // Theme lebt App-weit — exakt eine Instanz für die ganze Lebensdauer.
   sl.registerLazySingleton<ThemeBloc>(() => ThemeBloc());
 
   // ---------------------------------------------------------------------
@@ -61,9 +60,29 @@ void init() {
   // nie zu Gesicht bekommt.
   // ---------------------------------------------------------------------
   sl.registerLazySingleton<AdviceRepository>(
-    () => AdviceRepositoryImpl(localDataSource: sl()),
+    () => AdviceRepositoryImpl(
+      remoteDataSource: sl(),
+      localDataSource: sl(),
+    ),
   );
+
+  sl.registerLazySingleton<AdviceRemoteDataSource>(
+    () => AdviceRemoteDataSourceImpl(client: sl()),
+  );
+
   sl.registerLazySingleton<AdviceLocalDataSource>(
     () => AdviceLocalDataSourceImpl(),
+  );
+
+  // ---------------------------------------------------------------------
+  // Externe Abhängigkeiten
+  // ---------------------------------------------------------------------
+  sl.registerLazySingleton<Dio>(
+    () => Dio(
+      BaseOptions(
+        connectTimeout: const Duration(seconds: 10),
+        receiveTimeout: const Duration(seconds: 10),
+      ),
+    ),
   );
 }

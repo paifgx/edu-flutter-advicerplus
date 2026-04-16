@@ -4,28 +4,54 @@ import '../../domain/entities/advice_entity.dart';
 import '../../domain/failures/failures.dart';
 import '../../domain/repositories/advice_repository.dart';
 import '../datasources/advice_local_data_source.dart';
+import '../datasources/advice_remote_data_source.dart';
+import '../exceptions/exceptions.dart';
 import '../models/advice_model.dart';
 
-/// Konkrete Implementierung des [AdviceRepository] auf Basis der
-/// lokalen DataSource. Übersetzt jede Exception aus dem Data-Layer
-/// in eine domänenfreundliche [Failure] und versteckt sie im
-/// linken Zweig des [Either].
+/// Konkrete Implementierung des [AdviceRepository].
+///
+/// Kombiniert eine Remote-Quelle (Advice Slip API via Dio) für den
+/// Zufalls-Advice mit der lokalen Quelle für Bibliothek und verwandte
+/// Einträge. Jede technische Exception wird an der Schichtgrenze in
+/// eine domänenfreundliche [Failure] übersetzt.
 class AdviceRepositoryImpl implements AdviceRepository {
-  const AdviceRepositoryImpl({required this.localDataSource});
+  const AdviceRepositoryImpl({
+    required this.remoteDataSource,
+    required this.localDataSource,
+  });
 
+  final AdviceRemoteDataSource remoteDataSource;
   final AdviceLocalDataSource localDataSource;
+
+  // -------------------------------------------------------------------
+  // Remote-Pfad: Zufälliger Advice aus der echten API.
+  // -------------------------------------------------------------------
 
   @override
   Future<Either<Failure, AdviceEntity>> getRandomAdvice() async {
     try {
-      final advice = await localDataSource.getRandomAdvice();
+      final advice = await remoteDataSource.getRandomAdvice();
       return Right<Failure, AdviceEntity>(advice);
+    } on ServerException catch (e) {
+      return Left<Failure, AdviceEntity>(
+        ServerFailure(message: e.message ?? 'Server nicht erreichbar.'),
+      );
+    } on ParsingException catch (e) {
+      return Left<Failure, AdviceEntity>(
+        ServerFailure(
+          message: e.message ?? 'Serverantwort konnte nicht gelesen werden.',
+        ),
+      );
     } on Exception catch (_) {
-      return const Left<Failure, AdviceEntity>(ServerFailure());
-    } catch (_) {
-      return const Left<Failure, AdviceEntity>(UnexpectedFailure());
+      return const Left<Failure, AdviceEntity>(
+        UnexpectedFailure(message: 'Unerwarteter Fehler beim Laden des Advice.'),
+      );
     }
   }
+
+  // -------------------------------------------------------------------
+  // Lokaler Pfad: Bibliothek und verwandte Advices aus dem Seed-Datensatz.
+  // -------------------------------------------------------------------
 
   @override
   Future<Either<Failure, List<AdviceEntity>>> getAllAdvices() async {
@@ -34,8 +60,6 @@ class AdviceRepositoryImpl implements AdviceRepository {
       return Right<Failure, List<AdviceEntity>>(advices);
     } on Exception catch (_) {
       return const Left<Failure, List<AdviceEntity>>(CacheFailure());
-    } catch (_) {
-      return const Left<Failure, List<AdviceEntity>>(UnexpectedFailure());
     }
   }
 
@@ -45,9 +69,6 @@ class AdviceRepositoryImpl implements AdviceRepository {
     int limit = 4,
   }) async {
     try {
-      // Wir benötigen ein AdviceModel, weil die DataSource damit
-      // arbeitet. Die Domain reicht uns nur eine Entity — wir bauen
-      // ein Model daraus, ohne neue Felder zu erfinden.
       final centerModel = AdviceModel(
         id: center.id,
         text: center.text,
@@ -66,8 +87,6 @@ class AdviceRepositoryImpl implements AdviceRepository {
       return Right<Failure, List<AdviceEntity>>(related);
     } on Exception catch (_) {
       return const Left<Failure, List<AdviceEntity>>(ServerFailure());
-    } catch (_) {
-      return const Left<Failure, List<AdviceEntity>>(UnexpectedFailure());
     }
   }
 }

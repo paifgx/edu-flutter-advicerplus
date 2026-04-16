@@ -36,10 +36,14 @@ dependencies:
   cupertino_icons: ^1.0.8
 
   # Clean Architecture Stack (Tag 3)
-  flutter_bloc: ^8.1.6
+  flutter_bloc: ^9.1.1
   equatable: ^2.0.5
-  get_it: ^7.7.0
+  get_it: ^9.2.1
   fpdart: ^1.1.0
+
+  # HTTP & Serialisierung (Tag 4)
+  dio: ^5.4.0
+  json_annotation: ^4.8.1
 
 dev_dependencies:
   flutter_test:
@@ -51,6 +55,10 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
+
+  # Code-Generation (Tag 4)
+  json_serializable: ^6.7.1
+  build_runner: ^2.4.8
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
