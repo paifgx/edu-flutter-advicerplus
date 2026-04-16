@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 
 import '../exceptions/exceptions.dart';
@@ -55,13 +57,14 @@ class AdviceRemoteDataSourceImpl implements AdviceRemoteDataSource {
       );
     }
 
-    // Dio dekodiert JSON automatisch bei ResponseType.json →
-    // response.data ist bereits Map<String, dynamic>.
-    final data = response.data;
-    if (data is! Map<String, dynamic>) {
-      throw const ParsingException(
-        message: 'Erwartetes JSON-Objekt, aber anderer Typ erhalten.',
-      );
+    // Die Advice-Slip-API meldet teils `Content-Type: text/html`, obwohl der
+    // Body JSON ist. Dann bleibt `response.data` bei Dio ein [String] statt
+    // einer Map — wir normalisieren daher explizit zum Wurzel-Objekt.
+    final Map<String, dynamic> data;
+    try {
+      data = _decodeJsonObjectRoot(response.data);
+    } on FormatException catch (e) {
+      throw ParsingException(message: 'JSON-Parsing fehlgeschlagen: $e');
     }
 
     try {
@@ -77,6 +80,28 @@ class AdviceRemoteDataSourceImpl implements AdviceRemoteDataSource {
         message: 'JSON-Parsing fehlgeschlagen: $e',
       );
     }
+  }
+
+  /// Wandelt [responseData] (Map oder JSON-String) in ein Wurzel-JSON-Objekt.
+  static Map<String, dynamic> _decodeJsonObjectRoot(dynamic responseData) {
+    if (responseData is Map<String, dynamic>) {
+      return responseData;
+    }
+    if (responseData is Map) {
+      return Map<String, dynamic>.from(responseData);
+    }
+    if (responseData is String) {
+      final decoded = jsonDecode(responseData);
+      if (decoded is Map<String, dynamic>) {
+        return decoded;
+      }
+      if (decoded is Map) {
+        return Map<String, dynamic>.from(decoded);
+      }
+    }
+    throw const ParsingException(
+      message: 'Erwartetes JSON-Objekt, aber anderer Typ erhalten.',
+    );
   }
 
   /// Baut eine lesbare Fehlermeldung aus der [DioException].

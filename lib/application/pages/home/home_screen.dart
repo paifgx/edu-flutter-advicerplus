@@ -4,6 +4,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../domain/entities/advice_entity.dart';
 import '../../../domain/failures/failures.dart';
 import '../../../injection.dart';
+import '../../favorites/favorites_bloc.dart';
+import '../../favorites/favorites_event.dart';
+import '../../favorites/favorites_state.dart';
 import '../../widgets/advice_display_card.dart';
 import '../../widgets/decoration_header.dart';
 import 'bloc/advice_bloc.dart';
@@ -173,7 +176,68 @@ class _LoadedPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AdviceDisplayCard(advice: advice, heroTag: 'advice-${advice.id}');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AdviceDisplayCard(advice: advice, heroTag: 'advice-${advice.id}'),
+        const SizedBox(height: 8),
+        _FavoriteButton(advice: advice),
+      ],
+    );
+  }
+}
+
+/// Herz-Button, der den aktuellen Advice als Favorit speichert oder
+/// entfernt. Reagiert auf den [FavoritesBloc]-State für das Icon und
+/// feuert [FavoriteAdded] / [FavoriteRemoved] Events.
+class _FavoriteButton extends StatelessWidget {
+  const _FavoriteButton({required this.advice});
+
+  final AdviceEntity advice;
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocConsumer<FavoritesBloc, FavoritesState>(
+      listenWhen: (prev, curr) => curr is FavoriteSaved,
+      listener: (context, state) {
+        if (state is FavoriteSaved) {
+          final msg = state.added
+              ? '„${advice.excerpt(maxLength: 40)}" gespeichert'
+              : 'Ist bereits in deinen Favoriten';
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(content: Text(msg)));
+        }
+      },
+      builder: (context, state) {
+        final isFav =
+            state is FavoritesLoaded && state.contains(advice.id);
+        return OutlinedButton.icon(
+          onPressed: () {
+            if (isFav) {
+              context
+                  .read<FavoritesBloc>()
+                  .add(FavoriteRemoved(id: advice.id));
+            } else {
+              context
+                  .read<FavoritesBloc>()
+                  .add(FavoriteAdded(advice: advice));
+            }
+          },
+          icon: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 250),
+            child: Icon(
+              isFav ? Icons.favorite : Icons.favorite_border,
+              key: ValueKey(isFav),
+              color: isFav
+                  ? Theme.of(context).colorScheme.error
+                  : null,
+            ),
+          ),
+          label: Text(isFav ? 'Favorit entfernen' : 'Als Favorit speichern'),
+        );
+      },
+    );
   }
 }
 

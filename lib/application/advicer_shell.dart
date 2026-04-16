@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'favorites/favorites_screen.dart';
 import 'pages/home/home_screen.dart';
 import 'pages/library/library_screen.dart';
 import 'theme/theme_bloc.dart';
 import 'theme/theme_event.dart';
 
-/// Shell mit [NavigationBar] zwischen Home und Bibliothek.
+/// Shell mit [NavigationBar] zwischen Home, Bibliothek und Favoriten.
 ///
-/// Der Theme-Toggle hängt nicht mehr an einem durchgereichten Callback,
-/// sondern feuert Events am [ThemeBloc] aus dem Widget-Baum.
+/// Der Theme-Toggle feuert Events am [ThemeBloc] aus dem Widget-Baum.
 class AdvicerShell extends StatefulWidget {
   const AdvicerShell({super.key});
 
@@ -32,6 +32,7 @@ class _AdvicerShellState extends State<AdvicerShell> {
         children: const [
           HomeScreen(),
           LibraryScreen(),
+          FavoritesScreen(),
         ],
       ),
       bottomNavigationBar: NavigationBar(
@@ -48,14 +49,18 @@ class _AdvicerShellState extends State<AdvicerShell> {
             selectedIcon: Icon(Icons.library_books),
             label: 'Bibliothek',
           ),
+          NavigationDestination(
+            icon: Icon(Icons.favorite_border),
+            selectedIcon: Icon(Icons.favorite),
+            label: 'Favoriten',
+          ),
         ],
       ),
     );
   }
 }
 
-/// Eigenes Widget für den Toggle, damit nur dieser Button rebuildet,
-/// wenn sich das Theme ändert (kein Rebuild der ganzen Shell).
+/// Eigenes Widget für den Toggle, damit nur dieser Button rebuildet.
 class _ThemeToggleButton extends StatelessWidget {
   const _ThemeToggleButton();
 

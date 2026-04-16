@@ -5,14 +5,15 @@ import 'application/advicer_plus_app.dart';
 import 'core/observer/app_bloc_observer.dart';
 import 'injection.dart' as di;
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   // Globaler Observer für alle BLoCs (Stretch Goal Tag 3).
   Bloc.observer = AppBlocObserver();
 
   // Composition Root befüllen, BEVOR die App startet.
-  di.init();
+  // Async, weil SharedPreferences.getInstance() ein Future ist.
+  await di.init();
 
   runApp(const AdvicerPlusApp());
 }
